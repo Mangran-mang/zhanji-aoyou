@@ -12,6 +12,7 @@
 ## 试玩
 
 - **Windows 成品**：到本仓库的 Releases 页下载 `zhanji-aoyou-win64.zip`，解压后运行 `战机遨游.exe`。
+- **Android 成品**：到 Releases 页下载 `zhanji-aoyou-arm64-release.apk` 直接安装（支持 arm64-v8a / x86_64）。
 - **从源码运行**：安装 Godot 4.6.1，导入 `project.godot`，按 F5。
 - 存档位于本机 `%APPDATA%\Godot\app_userdata\战机遨游\pilot_3.dat`，删除即重置；设置保存在 `settings.cfg`。
 

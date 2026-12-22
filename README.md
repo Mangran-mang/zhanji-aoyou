@@ -14,6 +14,7 @@ A portrait-orientation single-player idle game built with **Godot 4.6.1 (pure GD
 ## Play
 
 - **Windows build**: download `zhanji-aoyou-win64.zip` from the Releases page, extract it and run `战机遨游.exe`.
+- **Android build**: download `zhanji-aoyou-arm64-release.apk` from Releases and install it (arm64-v8a / x86_64).
 - **From source**: install Godot 4.6.1, import `project.godot`, and press F5.
 - Saves live at `%APPDATA%\Godot\app_userdata\战机遨游\pilot_3.dat` (delete to reset); settings are stored in `settings.cfg`.
 

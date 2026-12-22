@@ -38,7 +38,11 @@ func tint(k:int)->Color:
 
 func resource(k:int,lv:int)->String:
 	var n=B.galaxy_resource(k,lv)
-	return ["金币、伤害、回能 +%d%%","金币收益 +%d%%","清星获得 %d 钻石","转生星星 +%d%%"][k]%n
+	match k:
+		0: return "无额外加成"
+		1: return "金币收益 +%d%%"%n
+		2: return "清星获得 %d 钻石"%n
+	return "转生星星 +%d%%"%n
 
 func permanent(k:int,n:int)->String:
 	match k:
@@ -119,7 +123,7 @@ func draw():
 		var status="当前" if active else ("下一站" if queued else ("已解锁" if open else "未解锁"))
 		u.label(status,442,y+33,14,c if active or queued else u.SOFT,2)
 		u.label(resource(k,maxi(1,lv)),130,y+62,16,u.WHITE,0,true)
-		var text="全部武器均可获得加成"
+		var text="无额外加成 · 全部武器自由搭配"
 		if k:
 			var pair=B.GALAXY_WEAPONS[k]
 			text="%s、%s  +%d%%"%[B.WEAPONS[pair[0]],B.WEAPONS[pair[1]],B.galaxy_damage(k,maxi(1,lv))]
@@ -148,9 +152,9 @@ func detail():
 	if k==0:
 		u.divider(250,40,400)
 		u.label("均衡星系加成",42,296,18,c,0,true)
-		for j in 3:
-			u.label(["所有武器伤害","金币收益","能量恢复速度"][j],43,345+45*j,16,u.WHITE)
-			u.label("+%d%%"%B.BALANCED_BONUS,432,345+45*j,18,c,2,true)
+		u.label("无额外加成",432,296,18,u.SOFT,2,true)
+		u.label("不会提升武器伤害、金币收益或能量恢复",42,345,15,u.WHITE)
+		u.label("无专属武器，开局随机获得一把初始武器",42,383,15,u.WHITE)
 		u.divider(470,40,400)
 		u.label("所有星系的永久收益",42,512,17,u.WHITE,0,true)
 		for j in range(1,4): u.label(permanent(j,s.galaxy_steps(j)),43,520+j*38,15,tint(j))

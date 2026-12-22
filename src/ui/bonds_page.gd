@@ -58,9 +58,6 @@ func shortcut():
 	for side in [-1,1]:
 		u.path(center+Vector2(side*5,-side*5),[-7,-4,-4,-7,4,-7,7,-4,7,4,4,7,-4,7,-7,4,-7,-4],c,2.1,0.88,PI/4)
 	u.line(center-Vector2(5,-5),center+Vector2(5,-5),c,2.1)
-	if active:
-		u.circle(Vector2(59,282),9,u.GOLD)
-		u.label(str(active),59,286,11,u.INK,1,true)
 	u.region(10,276,60,49,"bonds")
 
 func draw():

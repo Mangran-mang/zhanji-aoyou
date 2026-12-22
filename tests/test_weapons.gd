@@ -53,7 +53,7 @@ func check_laser():
 	s.generate()
 	s.target=Vector2i.ZERO
 	s.richness={}
-	var expected=[4,3,2,2,2,2,2,2,1,1]
+	var expected=[4,3,3,2,2,2,2,2,2,1]
 	for lv in range(1,11):
 		s.levels={0:lv}
 		s.map={s.target:s.hp}
@@ -122,7 +122,7 @@ func check_laser_growth():
 	s.map={front:0.5,Vector2i.RIGHT:1.0,side:0.25,back:100.0}
 	s.combat_log.clear()
 	s.fire(0)
-	assert(s.combat_log[0].kills==3 and is_equal_approx(s.combat_log[0].damage,1.75+4*1.2))
+	assert(s.combat_log[0].kills==3 and is_equal_approx(s.combat_log[0].damage,1.75+4*1.0))
 	s.levels={0:5,Sim.B.HOLOGRAM:1}
 	s.map={front:100.0,Vector2i.RIGHT:100.0,side:100.0,back:100.0}
 	s.combat_log.clear()
@@ -142,7 +142,7 @@ func check_blade():
 	var base=s.force(1)
 	var direct=s.per_hit(1)
 	var splash=s.per_hit(1,false)
-	assert(is_equal_approx(base,2*9.79*1.2) and is_equal_approx(direct*9,base))
+	assert(is_equal_approx(base,2*9.79) and is_equal_approx(direct*9,base))
 	s.points=40
 	assert(s.train(1) and s.feature(1)==4 and s.hits_per_volley(1)==12)
 	assert(is_equal_approx(s.force(1),base*4/3) and is_equal_approx(s.per_hit(1),direct))
@@ -265,16 +265,16 @@ func check_damage():
 	s.map={s.target:1000.0}
 	s.richness={}
 	s.elapsed=8.0
-	var blast=2*34.05*5/6.9*1.2
+	var blast=2*34.05*5/6.9
 	for k in 4: s.fire(0)
 	s.fire(3)
-	assert(is_equal_approx(s.map[s.target],961.6) and s.grenades.size()==1)
+	assert(is_equal_approx(s.map[s.target],968.0) and s.grenades.size()==1)
 	s.advance_grenades(0.2)
-	assert(is_equal_approx(s.map[s.target],961.6))
+	assert(is_equal_approx(s.map[s.target],968.0))
 	var mid=Sim.new()
 	assert(mid.restore(bytes_to_var(var_to_bytes(s.pack()))))
 	mid.advance_grenades(0.5)
-	assert(mid.grenades.is_empty() and is_equal_approx(mid.map[s.target],961.6-blast))
+	assert(mid.grenades.is_empty() and is_equal_approx(mid.map[s.target],968.0-blast))
 	# Destroying the target in flight must not teleport the explosion to a new target.
 	mid.target=Vector2i.ZERO
 	mid.fire(3)
@@ -283,8 +283,8 @@ func check_damage():
 	mid.advance_grenades(0.6)
 	assert(mid.map[Vector2i.RIGHT]<100 and mid.map[mid.target]==100)
 	s.advance_grenades(0.5)
-	assert(is_equal_approx(s.map[s.target],961.6-blast))
-	assert(is_equal_approx(s.damage_share(0),100.0*38.4/(38.4+blast)))
+	assert(is_equal_approx(s.map[s.target],968.0-blast))
+	assert(is_equal_approx(s.damage_share(0),100.0*32.0/(32.0+blast)))
 	for u in Sim.DIRS: s.map[u]=100.0
 	s.map[Vector2i(1,1)]=100.0
 	s.map[Vector2i(3,0)]=100.0

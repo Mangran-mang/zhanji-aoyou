@@ -121,7 +121,7 @@ func galaxy_summary()->String:
 		1: return "金币 +%d%%"%amount
 		2: return "清星 +%d 钻石"%amount
 		3: return "转生 +%d%%"%amount
-	return "均衡加成 +%d%%"%amount
+	return "无额外加成"
 
 # Count only the current pair of milestones until both weapons qualify.
 # The permanent level shown in the armory starts at 1.
@@ -180,7 +180,7 @@ func travel_galaxy(kind:int)->bool:
 	return true
 
 func galaxy_weapon_bonus(i:int)->int:
-	if galaxy_kind==0: return B.BALANCED_BONUS
+	if galaxy_kind==0: return 0
 	if i not in B.GALAXY_WEAPONS[galaxy_kind]: return 0
 	return B.galaxy_damage(galaxy_kind,galaxy_level(galaxy_kind))
 
@@ -494,7 +494,7 @@ func capacity()->float:
 
 func recharge()->float:
 	var rate=B.CHARGE_RATE+0.15*gear[1]+bag.attributes[2]+B.perk_value(B.RECHARGE,rank(B.RECHARGE))
-	return rate*(1.0+0.01*B.BALANCED_BONUS) if galaxy_kind==0 else rate
+	return rate
 
 func crit_chance()->float:
 	return minf(1.0,0.01*B.perk_value(B.CRIT,rank(B.CRIT)))
@@ -504,7 +504,7 @@ func crit_multiplier()->float:
 
 func gold_multiplier(permanent_only:bool=false)->float:
 	var ratio=(1.0+bag.gold_percent*0.01)*(1.0+0.05*gold_investments)
-	if galaxy_kind in [0,1]: ratio*=1.0+0.01*B.galaxy_resource(galaxy_kind,galaxy_level(galaxy_kind))
+	if galaxy_kind==1: ratio*=1.0+0.01*B.galaxy_resource(galaxy_kind,galaxy_level(galaxy_kind))
 	if permanent_only: return ratio
 	return ratio*daily.multiplier()*(skill_strength(3) if durations[3]>0 else 1.0)
 

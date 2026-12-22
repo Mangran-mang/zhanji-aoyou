@@ -87,7 +87,7 @@ func check_mining():
 	assert(s.diamonds.size()==8)
 	var cell=s.diamonds.keys()[0]
 	s.hit(cell,s.hp,Color.WHITE)
-	assert(s.coins==floori(2*s.ore_value()*1.2) and s.gems==s.diamonds[cell])
+	assert(s.coins==floori(2*s.ore_value()) and s.gems==s.diamonds[cell])
 	var loaded=reload_state(s)
 	assert(not loaded.map.has(cell) and loaded.diamonds==s.diamonds)
 	var invalid=s.pack()

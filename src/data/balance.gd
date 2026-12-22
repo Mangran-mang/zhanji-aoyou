@@ -386,7 +386,7 @@ const OLD_SPECIALS=[[5,3,2],[12,3,2],[2,3,2],[5,9,1]]
 const GALAXY_DIAMONDS=[Vector2i(1,3),Vector2i(1,2),Vector2i(6,10),Vector2i(1,3)]
 const GALAXY_GOLD_GEMS=[1,2,1,1]
 const GALAXY_PALETTE=["","ffc94a","b07cff","ff5a3c"]
-const BALANCED_BONUS=20
+const BALANCED_BONUS=0 # The starter galaxy grants no stat bonus.
 const CRYSTAL_CLEAR_GEMS=20
 const GOLD_ORE_MULT=[8,20,8,8]
 

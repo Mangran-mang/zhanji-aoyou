@@ -33,9 +33,9 @@ func _initialize():
 	var dmg=s.force(8)
 	s.activate()
 	assert(s.boost>0 and s.energy==80.0 and s.force(8)==dmg)
-	assert(is_equal_approx(s.recharge(),0.6))
+	assert(is_equal_approx(s.recharge(),0.5))
 	s.gear[1]=4
-	assert(is_equal_approx(s.recharge(),1.32))
+	assert(is_equal_approx(s.recharge(),1.1))
 	var a=Vector2i.ZERO
 	var b=Vector2i.RIGHT
 	var c=Vector2i.DOWN
@@ -43,7 +43,7 @@ func _initialize():
 	s.richness={a:Sim.EXPLOSIVE,b:Sim.BATTERY,c:Sim.GOLD_ORE}
 	var before=s.coins
 	s.hit(a,s.hp,Color.WHITE)
-	assert(s.map.is_empty() and s.energy==130.0 and s.coins==before+12*s.reward)
+	assert(s.map.is_empty() and s.energy==130.0 and s.coins==before+10*s.reward)
 	s.generate()
 	s.saved_at=10000
 	var prior=s.coins
@@ -140,7 +140,7 @@ func verify_ore_income():
 		var remainder=s.fraction
 		s.richness.erase(Vector2i.ZERO)
 		s.hit(Vector2i.ZERO,s.hp,Color.WHITE)
-		assert(s.coins-before==floori(price*1.2+remainder+0.0000001) and s.earned==s.coins)
+		assert(s.coins-before==floori(price+remainder+0.0000001) and s.earned==s.coins)
 		previous=price
 		previous_total=total
 	print("Increasing ore income across galaxies and late growth PASS")

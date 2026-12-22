@@ -26,14 +26,14 @@ func investments():
 	assert(not s.invest_galaxy(1) and not s.invest_galaxy(2))
 	assert(not s.travel_galaxy(3) and not s.invest_galaxy(3))
 	assert(s.gems==31000 and s.coins==9999999)
-	assert(is_equal_approx(s.force(0),1.2) and is_equal_approx(s.recharge(),0.6))
+	assert(is_equal_approx(s.force(0),1.0) and is_equal_approx(s.recharge(),0.5))
 	for lv in range(1,6):
 		var cost=10000000*int(pow(10,lv-1))
 		for step in 5:
 			s.coins=cost*2
 			assert(s.investment_cost(1)==cost and s.invest_galaxy(1))
 			assert(not s.invest_galaxy(1) and s.coins==cost)
-			assert(is_equal_approx(s.gold_multiplier(),1.2*(1+0.05*s.gold_investments)))
+			assert(is_equal_approx(s.gold_multiplier(),1+0.05*s.gold_investments))
 			if step==0:
 				s=reload_game(s)
 				assert(not s.invest_galaxy(1))
@@ -62,7 +62,7 @@ func investments():
 			while s.mastery[id]+1<need: assert(s.train(id))
 			var met=2*lv-int(id==B.GRENADE)
 			assert(s.lava_progress()==met)
-			assert(is_equal_approx(s.force(0),1.2*(1.0+met*0.05)))
+			assert(is_equal_approx(s.force(0),1.0*(1.0+met*0.05)))
 		assert(s.galaxy_level(3)==lv)
 	assert(s.travel_galaxy(3))
 	s.generate()

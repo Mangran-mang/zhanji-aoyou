@@ -55,6 +55,7 @@ var perk_origin=0.0
 func _ready():
 	var args=OS.get_cmdline_user_args()
 	testing="--test" in args or "--trial" in args
+	if OS.has_feature("mobile"): Engine.max_fps=60
 	setup_art()
 	settings=SettingsData.new()
 	settings.path=settings_path
@@ -191,7 +192,9 @@ func _process(dt):
 	if page not in ["pause","confirm","offline"] and not sim.levels.is_empty():
 		sim.daily.step(minf(dt,0.2))
 		acc+=minf(dt,0.1)*feedback.time_scale()
-		while acc>=1.0/60.0:
+		var steps=0
+		while acc>=1.0/60.0 and steps<4:
+			steps+=1
 			var previous=sim.pilot
 			sim.tick(1.0/60.0)
 			acc-=1.0/60.0
@@ -201,6 +204,7 @@ func _process(dt):
 			star_scroll+=(sim.pilot-previous)*(0.045+0.56*sim.transfer_thrust())
 			trail.append(sim.pilot-Vector2.from_angle(sim.heading)*12)
 			if trail.size()>45: trail.pop_front()
+		if steps==4: acc=minf(acc,1.0/60.0)
 		var fit=minf(240.0,(field_bottom-FIELD_TOP)*0.5)-18.0
 		var far=clampf(fit/(sim.radius+sim.pilot.length()+24),0.05,0.42)
 		zoom=lerpf(zoom,far if overview else manual_zoom,1.0-exp(-14*dt))

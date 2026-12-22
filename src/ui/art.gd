@@ -75,8 +75,10 @@ func panel(x:float,y:float,w:float,h:float,c:Color,r:int=12,edge:Color=Color.TRA
 # Baseline positioning for all custom HUD text.
 func label(t:String,x:float,y:float,size:int=16,c:Color=WHITE,align:int=0,strong:bool=false):
 	var f = bold if strong else font
-	var w = f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
-	draw_string(f,Vector2(round(x-w*align*0.5),round(y)),t,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
+	if align!=0:
+		var w = f.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		x-=w*align*0.5
+	draw_string(f,Vector2(round(x),round(y)),t,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
 
 func number(n:float,precise:bool=false)->String:
 	if n<1000: return str(int(n))
@@ -266,6 +268,7 @@ func planet():
 	if zoom<PLANET_LOD_ZOOM:
 		_planet_lod(base,offset)
 		return
+	var deep=Color("060f20")
 	for a in sim.map:
 		var pos = Sim.pos(a)
 		var p = world(pos)+offset
@@ -278,7 +281,7 @@ func planet():
 		var damage=1.0-sim.map[a]/float(sim.hp)
 		var shade=0.10+depth*0.11+variance+0.38*damage
 		if edge_mask: shade+=0.17
-		var color = Color("060f20").lerp(base,shade)
+		var color = deep.lerp(base,shade)
 		draw_set_transform(p,0,Vector2.ONE*zoom)
 		draw_colored_polygon(hex[0],color.darkened(0.12))
 		if zoom>0.37:

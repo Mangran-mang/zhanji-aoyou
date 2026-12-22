@@ -46,20 +46,20 @@ func verify_weapon_slots():
 	assert(run.coins==0 and run.price(0)==10)
 	# Laser + arc give 10% fire rate. Laser + drill add two weighted layers.
 	var beam_factor=1.0+0.5*(1.15+1.30)
-	assert(is_equal_approx(run.dps(0),2.4*1.1*beam_factor) and run.per_hit(0)==1.2 and is_equal_approx(run.interval(0),0.5/1.1))
+	assert(is_equal_approx(run.dps(0),2.0*1.1*beam_factor) and run.per_hit(0)==1.0 and is_equal_approx(run.interval(0),0.5/1.1))
 	for lv in [3,9]:
 		run.levels[3]=lv
-		var shot=(1.38*lv+0.25*(lv-1)*(lv-1))*5/6.9*1.2
+		var shot=(1.38*lv+0.25*(lv-1)*(lv-1))*5/6.9
 		assert(is_equal_approx(run.per_hit(3),shot) and run.interval(3)==1.0)
 		assert(is_equal_approx(run.dps(3),6.8*shot))
 		assert(run.price(3)==(720 if lv==3 else 2150))
 	for i in run.levels: run.levels[i]=10
 	assert(run.price(0)==51 and run.price(3)==2580)
-	assert(is_equal_approx(run.single_dps(0),19.2*1.1) and is_equal_approx(run.dps(0),19.2*1.1*beam_factor) and run.per_hit(0)==9.6)
-	var grenade=2*34.05*5/6.9*1.2
+	assert(is_equal_approx(run.single_dps(0),16.0*1.1) and is_equal_approx(run.dps(0),16.0*1.1*beam_factor) and run.per_hit(0)==8.0)
+	var grenade=2*34.05*5/6.9
 	assert(is_equal_approx(run.dps(3),6.8*grenade) and is_equal_approx(run.per_hit(3),grenade))
 	assert(run.price(4)==15480 and run.price(2)==92880)
-	assert(is_equal_approx(run.dps(4),2*34.05*25*1.2*1.1) and is_equal_approx(run.dps(2),2*34.05*125*1.2*6.5/3.0))
+	assert(is_equal_approx(run.dps(4),2*34.05*25*1.1) and is_equal_approx(run.dps(2),2*34.05*125*6.5/3.0))
 	var loaded=Sim.new()
 	assert(loaded.restore(bytes_to_var(var_to_bytes(run.pack()))))
 	assert(loaded.levels.keys()==[0,3,4,2] and loaded.price(4)==15480)
@@ -100,10 +100,10 @@ func verify_weapon_slots():
 	assert(run.levels.size()==1 and run.offers.is_empty() and run.starter in run.levels and run.starter in range(B.WEAPONS.size()))
 	run.levels={}
 	run.offers=[2]
-	assert(run.equip(2) and run.price(2)==10 and is_equal_approx(run.single_dps(2),1.08))
+	assert(run.equip(2) and run.price(2)==10 and is_equal_approx(run.single_dps(2),0.9))
 	run.offers=[9]
 	run.coins=500
-	assert(run.equip(9) and is_equal_approx(run.dps(9,10),2*34.05*5*1.1*1.2))
+	assert(run.equip(9) and is_equal_approx(run.dps(9,10),2*34.05*5*1.1))
 	print("Weapon slot prices, DPS, hits and save order PASS")
 
 func verify_breakthroughs():
@@ -523,7 +523,7 @@ func verify_growth():
 	assert(run.levels.size()==1 and run.starter in run.levels)
 	run.levels={0:1}
 	assert(run.feature(0)==2 and run.grenade_radius()==75.0 and run.saw_radius()==24)
-	assert(is_equal_approx(run.interval(0),0.5/1.1) and is_equal_approx(run.force(0),1.1*1.2))
+	assert(is_equal_approx(run.interval(0),0.5/1.1) and is_equal_approx(run.force(0),1.1))
 	print("Damage-only gold upgrades, star nodes, reload and prestige PASS")
 
 func verify_bag():
@@ -549,16 +549,16 @@ func verify_bag():
 	assert(not bag.merge(base,[base]))
 	assert(not bag.merge(base,[61]))
 	bag.wear(base)
-	assert(is_equal_approx(s.gold_multiplier(),1.09*1.2))
+	assert(is_equal_approx(s.gold_multiplier(),1.09))
 	assert(bag.merge(base,[low,mid,high]))
-	assert(bag.items[base].level==3 and bag.items[base].xp==4 and is_equal_approx(s.gold_multiplier(),1.11*1.2))
+	assert(bag.items[base].level==3 and bag.items[base].xp==4 and is_equal_approx(s.gold_multiplier(),1.11))
 	assert(bag.attributes[0]==25 and bag.attributes[3]==10)
 	bag.wear(61)
 	bag.wear(121)
-	assert(is_equal_approx(s.gold_multiplier(),1.17*1.2))
+	assert(is_equal_approx(s.gold_multiplier(),1.17))
 	for id in [5,65,125]: bag.wear(id)
 	assert(bag.worn==[5,65,125])
-	assert(is_equal_approx(s.gold_multiplier(),1.81*1.2))
+	assert(is_equal_approx(s.gold_multiplier(),1.81))
 	s.bag=Inv.new()
 	print("Gear / fusion PASS")
 
@@ -871,9 +871,9 @@ func verify_daily():
 	assert(s.gems==start+170)
 	s.collect(30)
 	s.collect(31)
-	assert(s.gold_multiplier()==12.0)
+	assert(s.gold_multiplier()==10.0)
 	day.step(301)
-	assert(s.gold_multiplier()==1.2)
+	assert(s.gold_multiplier()==1.0)
 	day.tasks=B.GOALS.duplicate()
 	assert(not day.ready(7))
 	for i in 7: s.collect(i)
@@ -924,7 +924,7 @@ func verify_skills():
 	assert(s.resonance_bonus()==0.0 and s.resonant==0)
 	s.energy=400
 	assert(s.activate(2) and s.activate(3))
-	assert(is_equal_approx(s.interval(0),B.PERIOD[0]/1.5) and s.gold_multiplier()==2.4)
+	assert(is_equal_approx(s.interval(0),B.PERIOD[0]/1.5) and s.gold_multiplier()==2.0)
 	assert(not s.activate(4))
 	s.energy=400
 	assert(s.activate(4))
@@ -1088,7 +1088,7 @@ func verify_galaxy_perks():
 	assert(later.richness.values().count(Sim.GOLD_ORE)==9 and later.richness.values().count(Sim.BATTERY)==6 and later.bonus_specials.size()==8)
 	var base_recharge=p.recharge()
 	p.bonus[B.RECHARGE-1]=4
-	assert(p.recharge()>base_recharge and is_equal_approx(p.recharge()-base_recharge,0.48))
+	assert(p.recharge()>base_recharge and is_equal_approx(p.recharge()-base_recharge,0.4))
 	p.bonus[B.RECHARGE-1]=0
 	var off=Sim.new()
 	off.levels={0:1}
