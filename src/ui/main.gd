@@ -94,7 +94,8 @@ func _ready():
 			page="galaxy"
 		sim.generate()
 		if "--trial" in args:
-			DisplayServer.window_set_title("战机遨游  ·  试玩模式（不存档）")
+			if not OS.has_feature("mobile") and not OS.has_feature("web"):
+				DisplayServer.window_set_title("战机遨游  ·  试玩模式（不存档）")
 			sim.gems=1500
 		if sim.levels.is_empty(): sim.begin_run()
 	else:
@@ -133,6 +134,8 @@ func is_embedded_window()->bool:
 
 func apply_window_size():
 	if testing or DisplayServer.get_name()=="headless" or is_embedded_window(): return
+	# Mobile and web hosts own the surface size; resizing the window there is a no-op or disruptive.
+	if OS.has_feature("mobile") or OS.has_feature("web"): return
 	var usable=DisplayServer.screen_get_usable_rect()
 	var index=clampi(settings.resolution,0,SettingsData.RESOLUTIONS.size()-1)
 	var wanted=SettingsData.RESOLUTIONS[index]
