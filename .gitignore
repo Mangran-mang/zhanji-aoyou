@@ -1,0 +1,21 @@
+# Godot 4 编辑器缓存
+.godot/
+*.translation
+
+# 本地构建产物
+build/
+exports/
+
+# 绑定本机 Godot 路径的启动脚本，不随仓库分发
+*.cmd
+
+# 早期历史归档，不随仓库分发
+docs/归档/
+
+# 工作区本地记忆
+.workbuddy/
+
+# 系统与临时文件
+Thumbs.db
+.DS_Store
+*.tmp
