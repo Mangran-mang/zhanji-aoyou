@@ -28,6 +28,8 @@ func _initialize():
 	verify_growth()
 	verify_galaxy_perks()
 	verify_depth_tracking()
+	verify_shop_boost()
+	verify_paid_prestige()
 	verify_stars()
 	print("V3 PASS")
 	quit()
@@ -162,20 +164,22 @@ func collapse_field(mastery:int):
 	return run
 
 func verify_new_nodes():
-	# Appended nodes leave every old mastery count on the same ranks.
-	assert(B.spec_limit(B.LASER)==19 and B.spec_limit(B.COLLAPSE)==25)
-	assert(B.spec_routes[B.LASER].nodes[18].kind==B.Spec.LASER_PIERCE)
-	var kinds=[]
-	for k in range(19,25): kinds.append(B.spec_routes[B.COLLAPSE].nodes[k].kind)
+	# Reordered qualitative nodes stay inside the route; two extra radius nodes are appended.
+	assert(B.spec_limit(B.LASER)==21 and B.spec_limit(B.COLLAPSE)==27)
+	assert(B.spec_routes[B.LASER].nodes[8].kind==B.Spec.LASER_PIERCE)
+	assert(B.spec_routes[B.LASER].nodes[20].kind==B.Spec.FEATURE)
+	assert(B.spec_rank(B.LASER,8,B.Spec.LASER_PIERCE)==0 and B.spec_rank(B.LASER,9,B.Spec.LASER_PIERCE)==1)
+	assert(B.spec_rank(B.LASER,21,B.Spec.FEATURE)==8)
 	assert(B.spec_routes[B.COLLAPSE].nodes[2].kind==B.Spec.MOVE)
+	var kinds=[]
+	for k in [5,8,11,14,17,20]: kinds.append(B.spec_routes[B.COLLAPSE].nodes[k].kind)
 	assert(kinds==[B.Spec.MOVE_SPEED,B.Spec.LIFETIME,B.Spec.MOVE_SPEED,B.Spec.LIFETIME,B.Spec.MOVE_SPEED,B.Spec.LIFETIME])
-	assert(B.spec_rank(B.LASER,18,B.Spec.LASER_PIERCE)==0 and B.spec_rank(B.LASER,19,B.Spec.LASER_PIERCE)==1)
 	assert(B.spec_rank(B.COLLAPSE,2,B.Spec.MOVE)==0 and B.spec_rank(B.COLLAPSE,3,B.Spec.MOVE)==1)
-	assert(B.spec_rank(B.COLLAPSE,19,B.Spec.FEATURE)==6 and B.spec_rank(B.COLLAPSE,19,B.Spec.DAMAGE)==6 and B.spec_rank(B.COLLAPSE,19,B.Spec.SPEED)==6)
-	for id in [B.LASER,B.COLLAPSE]:
+	assert(B.spec_rank(B.COLLAPSE,27,B.Spec.FEATURE)==8)
+	for id in B.ROUTES.keys():
 		for step in range(1,B.spec_limit(id)): assert(B.spec_cost(id,step)>B.spec_cost(id,step-1))
 	assert(B.gravity_ticks(0)==6 and B.gravity_ticks(1)==8 and B.gravity_ticks(2)==10 and B.gravity_ticks(3)==12)
-	# Laser: the single appended node adds a second ore behind the front target.
+	# Laser: the relocated pierce node adds a second ore behind the front target.
 	var laser=Sim.new()
 	laser.levels={B.LASER:10}
 	laser.generate()
@@ -184,7 +188,7 @@ func verify_new_nodes():
 	laser.pilot=Vector2(-100,0)
 	laser.target=Vector2i.ZERO
 	var row=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i(2,0),Vector2i(3,0)]
-	for mastery in [18,19]:
+	for mastery in [8,9]:
 		laser.mastery[B.LASER]=mastery
 		var direct=laser.per_hit(B.LASER)
 		laser.map={}
@@ -192,12 +196,12 @@ func verify_new_nodes():
 		laser.fire(B.LASER)
 		assert(is_equal_approx(1000.0-laser.map[row[0]],direct))
 		assert(is_equal_approx(1000.0-laser.map[row[1]],direct*B.LASER_THROUGH))
-		if mastery==18:
+		if mastery==8:
 			assert(laser.map[row[2]]==1000.0 and laser.map[row[3]]==1000.0)
 		else:
 			assert(is_equal_approx(1000.0-laser.map[row[2]],direct*B.LASER_THROUGH))
 			assert(laser.map[row[3]]==1000.0)
-	# Collapse: move unlock is the third node; later speed/lifetime nodes follow.
+	# Collapse: move unlock is the third node; speed/lifetime spread early, radius at the end.
 	var fixed=collapse_field(2)
 	fixed.map={Vector2i.ZERO:1000.0,Vector2i(3,0):1000.0}
 	assert(not fixed.collapse_move_unlocked() and fixed.gravity_move_speed()==0.0 and fixed.gravity_ticks()==6 and is_equal_approx(fixed.gravity_duration(),1.2))
@@ -217,25 +221,26 @@ func verify_new_nodes():
 	assert(shot.pos!=origin_pos and shot.pos.distance_to(origin_pos)<=56.0*0.05+0.0001)
 	moving.ordnance.advance(moving,0.6)
 	assert(moving.map[Vector2i(3,0)]<1000.0)
-	# Movement speed nodes: 56, 84, 116, 152 px/s.
-	for pair in [[20,84.0],[22,116.0],[24,152.0]]:
+	# Movement speed nodes now sit at indices 5, 11 and 17: 84, 116, 152 px/s.
+	for pair in [[6,84.0],[12,116.0],[18,152.0]]:
 		var faster=collapse_field(pair[0])
 		assert(is_equal_approx(faster.gravity_move_speed(),pair[1]))
-	# Lifetime nodes: 1.6/2.0/2.4 s => 8/10/12 pulses, and DPS estimate scales with pulses.
-	var full=collapse_field(19)
-	for pair in [[21,8,1.6],[23,10,2.0],[25,12,2.4]]:
+	# Lifetime nodes sit at indices 8, 14 and 20: 1.6/2.0/2.4 s => 8/10/12 pulses.
+	for pair in [[9,8,1.6],[15,10,2.0],[21,12,2.4]]:
 		var longer=collapse_field(pair[0])
 		assert(longer.gravity_ticks()==pair[1] and is_equal_approx(longer.gravity_duration(),pair[2]))
-		if pair[0]==21:
-			assert(is_equal_approx(longer.dps(B.COLLAPSE),full.dps(B.COLLAPSE)*8.0/6.0))
+		if pair[0]==9:
+			assert(is_equal_approx(longer.dps(B.COLLAPSE),collapse_field(8).dps(B.COLLAPSE)*8.0/6.0))
 		longer.fire(B.COLLAPSE)
 		var held=longer.ordnance.shots[0]
 		longer.ordnance.advance(longer,held.delay+1.3)
 		assert(longer.ordnance.shots.size()==1 and held.pulses==7)
 		longer.ordnance.advance(longer,1.2)
 		assert(longer.ordnance.shots.is_empty() and held.pulses==pair[1])
+	# Two appended radius nodes: 134 -> 146 -> 158.
+	assert(collapse_field(25).feature(B.COLLAPSE)==134 and collapse_field(26).feature(B.COLLAPSE)==146 and collapse_field(27).feature(B.COLLAPSE)==158)
 	# Moving mid-effect state survives save/restore identically.
-	var run=collapse_field(25)
+	var run=collapse_field(27)
 	run.fire(B.COLLAPSE)
 	run.ordnance.advance(run,run.ordnance.shots[0].delay+0.37)
 	var saved=bytes_to_var(var_to_bytes(run.pack()))
@@ -246,8 +251,7 @@ func verify_new_nodes():
 		run.ordnance.advance(run,0.1)
 		copy.ordnance.advance(copy,0.1)
 		assert(copy.map==run.map and copy.ordnance.shots.size()==run.ordnance.shots.size())
-	# Old saves without gravity_split map 3..18 one rank later (including the
-	# relocated move node) and keep 0..2 and 19..25 unchanged. 26 is rejected.
+	# Old saves without gravity_split still map 3..18 one rank later; counts above 25 stay invalid.
 	var legacy=collapse_field(0).pack()
 	legacy.erase("gravity_split")
 	for pair in [[0,0],[1,1],[2,2],[3,4],[17,18],[18,19],[19,19],[25,25]]:
@@ -256,27 +260,25 @@ func verify_new_nodes():
 		assert(old.restore(legacy) and old.mastery[B.COLLAPSE]==pair[1])
 		if pair[0]<=2: assert(not old.collapse_move_unlocked())
 		else: assert(old.collapse_move_unlocked())
-	legacy.mastery[B.COLLAPSE]=19
-	var old18=Sim.new()
-	assert(old18.restore(legacy) and old18.feature_rank(B.COLLAPSE)==6 and old18.gravity_ticks()==6)
 	legacy.mastery[B.COLLAPSE]=18
 	var old_full=Sim.new()
-	assert(old_full.restore(legacy) and old_full.mastery[B.COLLAPSE]==19 and old_full.feature_rank(B.COLLAPSE)==6)
-	assert(B.spec_rank(B.COLLAPSE,old_full.mastery[B.COLLAPSE],B.Spec.DAMAGE)==6 and B.spec_rank(B.COLLAPSE,old_full.mastery[B.COLLAPSE],B.Spec.SPEED)==6)
+	assert(old_full.restore(legacy) and old_full.mastery[B.COLLAPSE]==19)
+	assert(old_full.feature_rank(B.COLLAPSE)==5 and old_full.gravity_ticks()==10 and is_equal_approx(old_full.gravity_move_speed(),152.0))
+	assert(B.spec_rank(B.COLLAPSE,19,B.Spec.DAMAGE)==4 and B.spec_rank(B.COLLAPSE,19,B.Spec.SPEED)==4)
 	legacy.mastery[B.COLLAPSE]=26
 	assert(not Sim.new().restore(legacy))
-	var new_max=collapse_field(25).pack()
+	var new_max=collapse_field(27).pack()
 	assert(new_max.gravity_split==true and Sim.new().restore(new_max))
 	var new_two=collapse_field(2).pack()
 	var reloaded=Sim.new()
 	assert(reloaded.restore(new_two) and reloaded.mastery[B.COLLAPSE]==2 and not reloaded.collapse_move_unlocked())
-	var over=collapse_field(25).pack()
-	over.mastery[B.COLLAPSE]=26
+	var over=collapse_field(27).pack()
+	over.mastery[B.COLLAPSE]=28
 	assert(not Sim.new().restore(over))
 	var laser_over=laser.pack()
-	laser_over.mastery[B.LASER]=20
+	laser_over.mastery[B.LASER]=22
 	assert(not Sim.new().restore(laser_over))
-	print("Appended laser pierce and collapse move/speed/lifetime nodes, saves and DPS PASS")
+	print("Reordered laser pierce and collapse speed/lifetime nodes, appended radius nodes, saves and DPS PASS")
 
 func unit_field(id:int,mastery:int):
 	var run=Sim.new()
@@ -292,45 +294,44 @@ func unit_field(id:int,mastery:int):
 	return run
 
 func verify_extra_nodes():
-	# Route extensions append after the original 18 nodes.
-	assert(B.spec_limit(B.BLADE)==21 and B.spec_limit(B.DRILL)==21 and B.spec_limit(B.STORM)==19 and B.spec_limit(B.SAW)==21 and B.spec_limit(B.GRENADE)==19)
-	assert(B.spec_routes[B.GRENADE].nodes[18].kind==B.Spec.AFTERWAVE)
-	assert(B.spec_routes[B.STORM].nodes[18].kind==B.Spec.STORM_BRANCH)
-	for k in range(18,21):
+	# Extra nodes now sit mid-route, with two more radius/size nodes appended.
+	assert(B.spec_limit(B.BLADE)==23 and B.spec_limit(B.DRILL)==23 and B.spec_limit(B.STORM)==21 and B.spec_limit(B.SAW)==23 and B.spec_limit(B.GRENADE)==21)
+	assert(B.spec_limit(4)==20 and B.spec_limit(5)==20)
+	assert(B.spec_routes[B.GRENADE].nodes[5].kind==B.Spec.AFTERWAVE)
+	assert(B.spec_routes[B.STORM].nodes[8].kind==B.Spec.STORM_BRANCH)
+	for k in [5,9,13,17,21]:
 		assert(B.spec_routes[B.BLADE].nodes[k].kind==B.Spec.BLADE_LENGTH)
 		assert(B.spec_routes[B.DRILL].nodes[k].kind==B.Spec.DRILL_WIDTH)
+	for k in [5,9,13]:
 		assert(B.spec_routes[B.SAW].nodes[k].kind==B.Spec.SAW_SIZE)
-	for id in [B.BLADE,B.DRILL,B.GRENADE,B.STORM,B.SAW]:
-		assert(B.spec_rank(id,18,B.Spec.FEATURE)==6)
-		for kind in [B.Spec.STORM_BRANCH,B.Spec.SAW_SIZE,B.Spec.DRILL_WIDTH,B.Spec.BLADE_LENGTH,B.Spec.AFTERWAVE]:
-			assert(B.spec_rank(id,18,kind)==0)
-	# Storm: one appended node raises the fork limit from 2 to 3 per branch point.
-	# (On the hex grid an inward path has at most three forward neighbours.)
-	var storm=unit_field(B.STORM,18)
+	assert(B.spec_routes[B.GRENADE].nodes[20].kind==B.Spec.FEATURE and B.spec_routes[B.STORM].nodes[20].kind==B.Spec.FEATURE)
+	# Storm: branch node now at index 8 raises the fork limit from 2 to 3.
+	var storm=unit_field(B.STORM,8)
 	for y in range(-8,9):
 		for x in range(-6,15): storm.map[Vector2i(x,y)]=1000.0
 	var before_fire=storm.coverage_estimate(B.STORM)
 	var storm_counts=[]
-	for mastery in [18,19]:
+	for mastery in [8,9]:
 		storm.mastery[B.STORM]=mastery
 		storm_counts.append(storm.storm_targets(storm.pilot,Vector2i.ZERO,2,Color.WHITE,storm.storm_branches()).size())
-		if mastery==19: storm.fire(B.STORM)
+		if mastery==9: storm.fire(B.STORM)
 	assert(storm_counts==[12,20])
 	assert(before_fire>0.0 and storm.coverage_estimate(B.STORM)>before_fire)
-	var fixed_branches=unit_field(B.STORM,18)
-	fixed_branches.mastery[B.STORM]=19
-	assert(fixed_branches.storm_branches()==3 and fixed_branches.feature(B.STORM)==7)
-	# Saw: appended size nodes add +6 radius each beyond the old 36 cap (diameter 72 -> 108).
-	var saw=unit_field(B.SAW,18)
-	assert(saw.saw_radius()==36.0 and saw.saw_size_bonus()==0.0 and saw.saw_orbit()==144.0)
+	var fixed_branches=unit_field(B.STORM,9)
+	assert(fixed_branches.storm_branches()==3 and fixed_branches.feature(B.STORM)==4)
+	assert(unit_field(B.STORM,B.spec_limit(B.STORM)).feature(B.STORM)==9)
+	# Saw: size nodes at 5/9/13 add +6 radius each; two radius tiers at the end.
+	var saw=unit_field(B.SAW,5)
+	assert(saw.saw_radius()==24.0 and saw.saw_size_bonus()==0.0)
 	var saw_coverage=[]
-	for pair in [[18,36.0],[19,42.0],[20,48.0],[21,54.0]]:
+	for pair in [[5,24.0],[6,30.0],[10,42.0],[14,48.0]]:
 		var probe=unit_field(B.SAW,pair[0])
-		assert(is_equal_approx(probe.saw_radius(),pair[1]) and is_equal_approx(probe.saw_orbit(),144.0))
+		assert(is_equal_approx(probe.saw_radius(),pair[1]))
 		saw_coverage.append(probe.coverage_estimate(B.SAW))
 	assert(saw_coverage[3]>saw_coverage[0])
+	assert(is_equal_approx(unit_field(B.SAW,B.spec_limit(B.SAW)).saw_radius(),66.0))
 	var saw_hits=[]
-	for mastery in [18,21]:
+	for mastery in [5,23]:
 		var probe=unit_field(B.SAW,mastery)
 		for y in range(-12,13):
 			for x in range(-10,3): probe.map[Vector2i(x,y)]=1000.0
@@ -340,12 +341,13 @@ func verify_extra_nodes():
 			if probe.map[cell]<1000.0: damaged+=1
 		saw_hits.append(damaged)
 	assert(saw_hits[1]>saw_hits[0])
-	# Drill: width 20 -> 32 -> 44 -> 56, so 32 already reaches the adjacent ore row at 30.
-	for pair in [[18,20.0],[19,32.0],[20,44.0],[21,56.0]]:
+	# Drill: width nodes at 5/9/13/17/21 give 20 -> 32 -> 44 -> 56 -> 68 -> 80.
+	for pair in [[5,20.0],[6,32.0],[10,44.0],[14,56.0],[18,68.0],[22,80.0]]:
 		var probe=unit_field(B.DRILL,pair[0])
 		assert(is_equal_approx(probe.drill_width(),pair[1]))
-	assert(unit_field(B.DRILL,21).coverage_estimate(B.DRILL)>unit_field(B.DRILL,18).coverage_estimate(B.DRILL))
-	for mastery in [18,19,21]:
+	assert(unit_field(B.DRILL,23).coverage_estimate(B.DRILL)>unit_field(B.DRILL,5).coverage_estimate(B.DRILL))
+	var drill_rows=[]
+	for mastery in [5,6,14]:
 		var probe=unit_field(B.DRILL,mastery)
 		for y in 3:
 			for x in 7: probe.map[Vector2i(x,y)]=1000.0
@@ -354,32 +356,32 @@ func verify_extra_nodes():
 		for x in 7:
 			if probe.map[Vector2i(x,1)]<1000.0: row1+=1
 			assert(probe.map[Vector2i(x,2)]==1000.0)
-		if mastery==18: assert(row1==0 and probe.map[Vector2i(0,0)]<1000.0)
-		elif mastery==19: assert(row1==7)
-		else: assert(row1==7)
-	# Blade: appended blade-length nodes add +10 radius each beyond the old 108 cap.
-	assert(unit_field(B.BLADE,18).blade_radius()==108.0)
-	for pair in [[18,108.0],[19,118.0],[20,128.0],[21,138.0]]:
-		assert(is_equal_approx(unit_field(B.BLADE,pair[0]).blade_radius(),pair[1]))
+		drill_rows.append(row1)
+		if mastery==5: assert(probe.map[Vector2i(0,0)]<1000.0)
+	assert(drill_rows[0]==0 and drill_rows[1]>0 and drill_rows[2]>=drill_rows[1])
+	# Blade: length nodes at 5/9/13/17/21 add +10 radius each, reaching 158 at full.
+	for pair in [[5,72.0],[6,82.0],[10,101.0],[14,120.0],[18,139.0],[22,158.0]]:
+		var probe=unit_field(B.BLADE,pair[0])
+		assert(is_equal_approx(probe.blade_radius(),pair[1]))
 	var contacts=[]
-	for mastery in [18,21]:
+	for mastery in [5,22]:
 		var probe=unit_field(B.BLADE,mastery)
 		for y in range(-6,7):
 			for x in range(-6,7): probe.map[Vector2i(x,y)]=1000.0
 		probe.deploy_blade(Vector2.ZERO,false)
 		assert(is_equal_approx(probe.blades[0].radius,probe.blade_radius()))
 		contacts.append(probe.blades[0].contacts.size())
-		if mastery==21:
+		if mastery==22:
 			var data=bytes_to_var(var_to_bytes(probe.pack()))
 			var copy=Sim.new()
-			assert(copy.restore(data) and is_equal_approx(copy.blades[0].radius,138.0))
-			data.blades[0].radius=138.1
+			assert(copy.restore(data) and is_equal_approx(copy.blades[0].radius,158.0))
+			data.blades[0].radius=158.1
 			assert(not Sim.new().restore(data))
 	assert(contacts[1]>contacts[0])
-	# Grenade: one appended node adds a 17% afterwave 0.18s after the main blast.
-	assert(not unit_field(B.GRENADE,18).grenade_afterwave() and unit_field(B.GRENADE,19).grenade_afterwave())
-	var plain=unit_field(B.GRENADE,18)
-	var wave_sim=unit_field(B.GRENADE,19)
+	# Grenade: afterwave at index 5, radius tiers continue to 162.5 and 175.
+	assert(not unit_field(B.GRENADE,5).grenade_afterwave() and unit_field(B.GRENADE,6).grenade_afterwave())
+	var plain=unit_field(B.GRENADE,5)
+	var wave_sim=unit_field(B.GRENADE,6)
 	plain.map={Vector2i.ZERO:1000.0}
 	wave_sim.map={Vector2i.ZERO:1000.0}
 	var center=Sim.pos(Vector2i.ZERO)
@@ -404,17 +406,21 @@ func verify_extra_nodes():
 	assert(is_equal_approx(1000.0-wave_sim.map[Vector2i.ZERO],blast*(1.0+B.GRENADE_AFTERWAVE)))
 	assert(is_equal_approx(wave_sim.map[Vector2i.ZERO],mid.map[Vector2i.ZERO]))
 	assert(is_equal_approx(wave_sim.dps(B.GRENADE)/plain.dps(B.GRENADE),1.0+B.GRENADE_AFTERWAVE))
+	assert(unit_field(B.GRENADE,19).feature(B.GRENADE)==12 and unit_field(B.GRENADE,20).feature(B.GRENADE)==13 and unit_field(B.GRENADE,21).feature(B.GRENADE)==14)
+	assert(is_equal_approx(unit_field(B.GRENADE,20).grenade_radius(),162.5) and is_equal_approx(unit_field(B.GRENADE,21).grenade_radius(),175.0))
+	# Arc and shotgun get two more feature tiers at the end too.
+	assert(unit_field(4,B.spec_limit(4)).feature(4)==18 and unit_field(5,B.spec_limit(5)).feature(5)==20)
 	# New max mastery saves load; one past the limit is rejected.
-	for id in [B.BLADE,B.DRILL,B.GRENADE,B.STORM,B.SAW]:
+	for id in [B.BLADE,B.DRILL,B.GRENADE,B.STORM,B.SAW,4,5]:
 		var top=unit_field(id,B.spec_limit(id)).pack()
 		assert(Sim.new().restore(top))
 		top.mastery[id]=B.spec_limit(id)+1
 		assert(not Sim.new().restore(top))
-	print("Storm forks, saw size, drill width, blade length and grenade afterwave nodes PASS")
+	print("Storm forks, saw size, drill width, blade length, grenade afterwave and appended radius tiers PASS")
 
 func verify_tide_echo():
 	# Tide route: feature radius first, then a dedicated echo unlock node at step 2.
-	assert(B.spec_limit(B.TIDE)==19)
+	assert(B.spec_limit(B.TIDE)==21)
 	var kinds=[]
 	for k in 4: kinds.append(B.spec_routes[B.TIDE].nodes[k].kind)
 	assert(kinds==[B.Spec.FEATURE,B.Spec.TIDE_ECHO,B.Spec.DAMAGE,B.Spec.SPEED])
@@ -481,7 +487,10 @@ func verify_tide_echo():
 	assert(fresh.tide_split==true)
 	var reloaded=Sim.new()
 	assert(reloaded.restore(fresh) and reloaded.mastery[B.TIDE]==1 and not reloaded.tide_echo_unlocked())
-	print("Dedicated tide echo unlock node, wave gating, save migration and DPS PASS")
+	# Two appended radius nodes: 504 -> 560 -> 616.
+	assert(is_equal_approx(unit_field(B.TIDE,19).tide_radius(),504.0) and is_equal_approx(unit_field(B.TIDE,20).tide_radius(),560.0) and is_equal_approx(unit_field(B.TIDE,21).tide_radius(),616.0))
+	assert(unit_field(B.TIDE,21).feature_rank(B.TIDE)==8)
+	print("Dedicated tide echo unlock node, wave gating, appended radius tiers, save migration and DPS PASS")
 
 func verify_growth():
 	for i in B.WEAPONS.size():
@@ -1177,6 +1186,64 @@ func verify_depth_tracking():
 	assert(copy.stage==5 and copy.points==80 and copy.best_stage==5)
 	assert(copy.prestige() and copy.points==122)
 	print("Best stage tracking without automatic stars PASS")
+
+func verify_shop_boost():
+	var run=Sim.new()
+	run.generate()
+	run.levels={0:1}
+	run.offers=[]
+	run.gems=1000
+	assert(run.game_speed()==1.0 and run.speed_boost==0.0)
+	assert(run.buy_speed_boost() and run.gems==1000-B.SPEED_BOOST_COST and is_equal_approx(run.speed_boost,B.SPEED_BOOST_TIME))
+	assert(run.game_speed()==B.SPEED_BOOST_MULT)
+	assert(run.buy_speed_boost() and is_equal_approx(run.speed_boost,B.SPEED_BOOST_TIME*2))
+	run.advance_boost(120.0)
+	assert(is_equal_approx(run.speed_boost,480.0) and run.game_speed()==2.0)
+	run.advance_boost(480.0)
+	assert(run.speed_boost==0.0 and run.game_speed()==1.0)
+	run.gems=B.SPEED_BOOST_COST-1
+	assert(not run.buy_speed_boost() and run.gems==B.SPEED_BOOST_COST-1)
+	run.gems=100
+	assert(run.buy_speed_boost())
+	var copy=Sim.new()
+	assert(copy.restore(bytes_to_var(var_to_bytes(run.pack()))) and is_equal_approx(copy.speed_boost,300.0) and copy.game_speed()==2.0)
+	var legacy=run.pack()
+	legacy.erase("speed_boost")
+	var old=Sim.new()
+	assert(old.restore(legacy) and old.speed_boost==0.0 and old.game_speed()==1.0)
+	var bad=run.pack()
+	bad.speed_boost=-1.0
+	assert(not Sim.new().restore(bad))
+	bad.speed_boost=NAN
+	assert(not Sim.new().restore(bad))
+	bad.speed_boost=30
+	assert(not Sim.new().restore(bad))
+	copy.saved_at=10000
+	copy.settle_offline(10000+120)
+	assert(is_equal_approx(copy.speed_boost,180.0))
+	copy.settle_offline(10000+1000)
+	assert(copy.speed_boost==0.0)
+	print("Shop 2x speed boost purchase, stacking, save roundtrip and offline decay PASS")
+
+func verify_paid_prestige():
+	var free=Sim.new()
+	free.stage=4
+	free.daily.update_day(500000)
+	free.gems=250
+	var gain=free.prestige_value()
+	assert(gain>0 and free.daily.ready(40))
+	assert(free.prestige(true) and free.points==gain*2 and free.gems==250 and not free.daily.ready(40) and free.stage==1)
+	assert(not free.prestige(true))
+	free.stage=4
+	assert(free.prestige(true,true) and free.points==gain*4 and free.gems==50 and not free.daily.ready(40) and free.stage==1)
+	var paid=Sim.new()
+	paid.stage=4
+	paid.daily.update_day(500000)
+	paid.gems=100
+	assert(not paid.prestige(true,true) and paid.gems==100 and paid.stage==4 and paid.points==0 and paid.daily.ready(40))
+	paid.gems=200
+	assert(paid.prestige(true,true) and paid.points==gain*2 and paid.gems==0 and paid.stage==1 and paid.daily.ready(40))
+	print("Daily free and 200-diamond paid prestige double rewards PASS")
 
 func verify_stars():
 	var rewards=[0,0,0,30,42,58,78,102,130,162,198]

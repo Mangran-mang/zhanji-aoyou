@@ -321,7 +321,18 @@ func check_impact_upgrades():
 			assert(s.points==100000-total)
 			total+=roundi(B.STAR_PRICE[id]*pow(1.28,count))
 		var sequence=[0,1,3,4,0,1,3,4] if id==B.SHOWER else [0,1,3,4,0,1,2,3,4]
-		assert(changes==sequence+sequence+sequence and not s.train(id))
+		assert(changes==sequence+sequence+sequence)
+		# Two appended radius nodes extend the impact radius beyond 70 / 84.
+		var extra=field(id)
+		extra.points=1000000
+		extra.mastery[id]=B.spec_limit(id)-2
+		var before_radius=extra.impact_radius(id)
+		for k in 2:
+			assert(extra.train(id))
+			assert(extra.impact_radius(id)>before_radius)
+			before_radius=extra.impact_radius(id)
+		assert(not extra.train(id))
+		assert(is_equal_approx(extra.impact_radius(id),float((B.METEOR_RADII if id==B.SHOWER else B.MISSILE_RADII)[-1])))
 		old.mastery[id]=19
 		assert(not Sim.new().restore(old))
 	print("Shower and missile upgrades, exact bundle prices and migration PASS")

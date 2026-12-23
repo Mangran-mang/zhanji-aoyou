@@ -65,14 +65,17 @@ func handle(a:String,i:int)->bool:
 			if s.prestige_value()>0: u.go("confirm")
 		"restart":
 			if u.page!="confirm": return true
-			var gain=s.prestige_value()*(2 if i==1 else 1)
-			if s.prestige(i==1):
+			var doubled=i in [1,2]
+			var gain=s.prestige_value()*(2 if doubled else 1)
+			if s.prestige(doubled,i==2):
 				u.hud.scroll_to(0,true)
 				u.overview=false
 				u.reset_camera()
 				u.go("game")
 				u.bonds.remaining=0.0
 				u.toast("转生完成    +%d 星星"%gain+("    初始武器  "+B.WEAPONS[s.starter] if s.starter>=0 else ""))
+			elif i==2:
+				u.toast("钻石不足，需要 %d 钻石"%B.PRESTIGE_DOUBLE_COST)
 		_: return false
 	return true
 
@@ -227,14 +230,19 @@ func confirm():
 	u.divider(490,42,396)
 	u.label("保留    星星、永久升级、钻石、装备和技能",42,535,15,u.WHITE)
 	u.label("重置    金币、本轮武器和深度，星系投资保留",42,572,15,u.RED)
-	var note="每日一次双倍转生，按北京时间零点刷新"
+	var double_ok=s.daily.ready(40)
+	var note="每日一次免费双倍，或花 %d 钻石双倍本次转生"%B.PRESTIGE_DOUBLE_COST if not double_ok else "每日一次双倍转生，按北京时间零点刷新"
 	if s.pending_galaxy>=0: note="转生后前往"+B.GALAXIES[s.pending_galaxy]
 	if not s.gold_invested and s.investment_cost(1)>0 and s.coins>=s.investment_cost(1):
 		note="本轮仍可投资黄金星系，转生后金币清零"
 	u.label(note,240,623,14,u.GOLD,1)
 	u.btn(36,657,196,62,"转生 +"+u.number(gain),"restart/0")
-	var double_ok=s.daily.ready(40)
-	u.btn(245,657,198,62,"双倍 +"+u.number(gain*2) if double_ok else "今日已使用","restart/1" if double_ok else "",u.GOLD if double_ok else u.DIM,double_ok)
+	if double_ok:
+		u.btn(245,657,198,62,"双倍 +"+u.number(gain*2),"restart/1",u.GOLD,true)
+	elif s.gems>=B.PRESTIGE_DOUBLE_COST:
+		u.btn(245,657,198,62,"双倍 +%s · %d 钻"%[u.number(gain*2),B.PRESTIGE_DOUBLE_COST],"restart/2",u.GOLD,true,15)
+	else:
+		u.btn(245,657,198,62,"双倍需 %d 钻石"%B.PRESTIGE_DOUBLE_COST,"",u.DIM,false,15)
 
 func master():
 	u.head("武器升级",true,"stars")
@@ -315,6 +323,8 @@ func spec_change(id:int,index:int)->Array:
 						2: bonus="飞行距离增至 %d 米"%B.crescent_reach(rank)
 						3: bonus="切割宽度增至 %d 米"%(2*B.crescent_width(rank))
 						4,6: bonus="返程伤害增至 %d%%"%roundi(100*B.return_scale(rank))
+						7: bonus="飞行距离增至 %d 米"%B.crescent_reach(rank)
+						8: bonus="切割宽度增至 %d 米"%(2*B.crescent_width(rank))
 				9: bonus="轨道半径 %d，锯片直径 %d 米"%[B.SAW_ORBIT+4*rank,2*B.SAW_RADII[rank]]
 				B.COLLAPSE: unit=" 米"
 		B.Spec.RANGE:

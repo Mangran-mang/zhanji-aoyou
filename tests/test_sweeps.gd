@@ -121,7 +121,7 @@ func check_growth(i:int):
 		s.fire(i)
 		s.sweeps.advance(s,2.0)
 		assert(is_equal_approx(1.0e6-s.map[CENTER],s.single_dps(i)*s.interval(i)))
-	assert(s.tide_radius()==504 if i==B.TIDE else s.feature(i)==7)
+	assert(s.tide_radius()==616 if i==B.TIDE else s.feature(i)==9)
 	for levels in [[1,50],[50,1]]:
 		s.levels={i:levels[0],B.HOLOGRAM:levels[1]}
 		s.map[CENTER]=1.0e6

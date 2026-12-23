@@ -27,6 +27,11 @@ func handle(a:String,i:int)->bool:
 		"collect":
 			var result=s.collect(i)
 			u.toast(result if result!="" else "尚未满足领取条件")
+		"speed_up":
+			var was=s.speed_boost>0.0
+			if s.buy_speed_boost():
+				u.toast(("2 倍速已延长 · 剩余 " if was else "2 倍速已启用 · 剩余 ")+u.duration(s.speed_boost))
+			else: u.toast("钻石不足，需要 %d 钻石"%B.SPEED_BOOST_COST)
 		_: return false
 	return true
 
@@ -57,18 +62,28 @@ func draw():
 			var hint="每 4 小时免费" if free else (u.duration(s.bag.next_free-u.now)+" 后免费" if i==0 else "最高可得"+B.QUALITY[B.highest_quality(i)])
 			if needed>0: hint="还需腾出 %d 格"%needed
 			u.label(hint,372,y+90,13,u.RED if needed>0 else u.SOFT,1)
-		u.label("限时金币加成",20,597,18,u.WHITE,0,true)
-		u.label("每日各一次，可叠加至 ×10",458,597,13,u.SOFT,2)
-		for j in 2:
-			var c=[u.CYAN,u.GOLD][j]
-			var x=20+j*225
-			u.panel(x,617,215,151,u.CARD,8,u.LINE)
-			u.coin(Vector2(x+31,652),1.1)
-			u.label("×%d  金币"%B.SHOP_MULTIPLIERS[j],x+53,660,19,c,0,true)
-			u.label("持续 5 分钟",x+18,688,14,u.SOFT)
-			var active=s.daily.timers[j]
-			var used=s.daily.taken.has(30+j)
-			u.btn(x+15,705,185,45,u.duration(active) if active>0 else ("今日已用" if used else "立即启用"),"" if used else "collect/"+str(30+j),u.DIM if used else c)
+		u.label("限时加成",20,590,18,u.WHITE,0,true)
+		u.label("金币可叠加至 ×10",458,590,13,u.SOFT,2)
+		for j in 3:
+			var x=20+j*150
+			if j<2:
+				var c=[u.CYAN,u.GOLD][j]
+				u.panel(x,610,140,158,u.CARD,8,u.LINE)
+				u.coin(Vector2(x+24,640),1.0)
+				u.label("×%d 金币"%B.SHOP_MULTIPLIERS[j],x+42,647,16,c,0,true)
+				u.label("持续 5 分钟",x+70,678,13,u.SOFT,1)
+				var active=s.daily.timers[j]
+				var used=s.daily.taken.has(30+j)
+				u.btn(x+9,703,122,43,u.duration(active) if active>0 else ("今日已用" if used else "立即启用"),"" if used else "collect/"+str(30+j),u.DIM if used else c,false,14)
+			else:
+				var sc=u.GOLD
+				var active=s.speed_boost
+				u.panel(x,610,140,158,u.SKY.lerp(sc,0.05 if active>0 else 0.0),8,sc if active>0 else u.LINE)
+				u.jewel(Vector2(x+24,640))
+				u.label("2 倍速",x+42,647,16,sc,0,true)
+				u.label(("剩余 "+u.duration(active)) if active>0 else ("%d 钻石 · 5 分钟"%B.SPEED_BOOST_COST),x+70,678,13,u.CYAN if active>0 else u.SOFT,1)
+				var can=s.gems>=B.SPEED_BOOST_COST
+				u.btn(x+9,703,122,43,"延长 5 分钟" if active>0 else "启用 50 钻","speed_up",sc if can else u.DIM,false,14)
 		if s.bag.space_needed(1)>0 and s.bag.expansion_cost()>0:
 			u.btn(20,778,440,40,"前往机库扩容    ›","bag_upgrade",u.CYAN,false,15)
 		else: u.label("获得的装备可在机库中查看、穿戴和升级。",240,805,14,u.SOFT,1)

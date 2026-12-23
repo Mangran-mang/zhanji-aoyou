@@ -71,7 +71,7 @@ func check_laser_growth():
 	# A line of three rocks never turns into a third hit via a second lock.
 	for axis in Sim.DIRS:
 		s.pilot=-Sim.pos(axis)*3
-		for rank in [0,1,3]:
+		for rank in [0,1,2]:
 			s.levels={0:10}
 			s.mastery[0]=3*rank
 			s.map={front:100.0,axis:100.0,axis*2:100.0}
@@ -116,7 +116,7 @@ func check_laser_growth():
 	s.map={front:1000.0}
 	s.fx.clear()
 	s.fire(0)
-	assert(s.feature(0)==7 and is_equal_approx(1000-s.map[front],s.per_hit(0)))
+	assert(s.feature(0)==Sim.B.FEATURES[0][-1] and is_equal_approx(1000-s.map[front],s.per_hit(0)))
 	assert(s.fx.filter(func(e): return e[0]=="laser").size()==1)
 	s.mastery[0]=1
 	s.map={front:0.5,Vector2i.RIGHT:1.0,side:0.25,back:100.0}
@@ -192,7 +192,7 @@ func check_blade():
 	s.advance_blades(1.0)
 	assert(is_equal_approx(s.map[s.target],100-splash*12) and s.combat_log[1].kills==1)
 	for arms in range(3,10):
-		s.mastery[1]=(arms-3)*3
+		s.mastery[1]=[0,1,4,8,12,16,20][arms-3]
 		s.target=center
 		s.map={center:10000.0}
 		for u in Sim.DIRS: s.map[u]=10000.0
@@ -233,9 +233,9 @@ func check_saws():
 	s.target=Vector2i.ZERO
 	var old=0
 	s.levels={9:10}
-	for rank in [0,1,3,6]:
-		s.mastery[9]=3*rank
-		assert(s.saw_radius()==(18 if rank==0 else old+6) and s.saw_orbit()==120.0+4*rank)
+	for pair in [[0,0,18.0],[3,1,24.0],[4,2,24.0],[9,3,36.0],[18,5,48.0],[23,8,66.0]]:
+		s.mastery[9]=pair[0]
+		assert(s.feature_rank(9)==pair[1] and is_equal_approx(s.saw_radius(),pair[2]) and is_equal_approx(s.saw_orbit(),120.0+4.0*pair[1]))
 		s.map={s.target:1000.0}
 		s.pilot=Vector2.LEFT*(s.saw_orbit()+s.saw_radius()+Sim.R+1)
 		s.fire(9)
@@ -243,7 +243,6 @@ func check_saws():
 		s.pilot.x+=2
 		s.fire(9)
 		assert(s.map[s.target]<1000)
-		old=s.saw_radius()
 	for rank in [0,18]:
 		s.levels={9:1}
 		s.mastery[9]=rank
@@ -373,7 +372,7 @@ func check_storm():
 	s.levels={8:1}
 	s.pilot=Vector2(0,-100)
 	s.target=Vector2i.ZERO
-	for rank in [0,3,18]:
+	for rank in [0,3,7]:
 		s.mastery[8]=rank
 		s.fx.clear()
 		s.map.clear()

@@ -77,10 +77,10 @@ const DMG=[1.0,1.1,1.5,2.0,4.0,8.0,16.0]
 const RATE=[1.0,1.1,1.2,1.3,1.5,1.7,2.0]
 const FEATURE=["激光束数","刀臂数量","穿透层数","爆炸半径","弹跳次数","弹丸数量","波环半径","飞镖数量","分叉深度","锯刀数量","黑洞半径","复制武器数","流星数量","导弹数量"]
 const FEATURES=[
-	[1,2,3,4,5,6,7],[3,4,5,6,7,8,9],[3,4,5,6,7,8,10],[5,6,7,8,9,10,12],
-	[4,6,8,10,12,13,14],[5,6,8,10,12,14,16],[6,8,10,12,14,16,18],
-	[1,2,3,4,5,6,7],[1,2,3,4,5,6,7],[2,3,4,5,6,7,8],
-	[62,74,86,98,110,122,134],[1,2,3],[2,3,4,5,6,7,8],[1,2,3,4,5,6,7]]
+	[1,2,3,4,5,6,7,8,9],[3,4,5,6,7,8,9],[3,4,5,6,7,8,10],[5,6,7,8,9,10,12,13,14],
+	[4,6,8,10,12,13,14,16,18],[5,6,8,10,12,14,16,18,20],[6,8,10,12,14,16,18,20,22],
+	[1,2,3,4,5,6,7,8,9],[1,2,3,4,5,6,7,8,9],[2,3,4,5,6,7,8,9,10],
+	[62,74,86,98,110,122,134,146,158],[1,2,3],[2,3,4,5,6,7,8],[1,2,3,4,5,6,7]]
 const LASER=0
 const BLADE=1
 const DRILL=2
@@ -99,8 +99,8 @@ const GRAVITY_DURATIONS=[1.2,1.6,2.0,2.4]
 const LASER_PIERCE_COUNT=2
 const STORM_BRANCHES=[2,3]
 const SAW_SIZE_BONUS=[0.0,6.0,12.0,18.0]
-const DRILL_WIDTHS=[20.0,32.0,44.0,56.0]
-const BLADE_LENGTH_BONUS=[0.0,10.0,20.0,30.0]
+const DRILL_WIDTHS=[20.0,32.0,44.0,56.0,68.0,80.0]
+const BLADE_LENGTH_BONUS=[0.0,10.0,20.0,30.0,40.0,50.0]
 const GRENADE_AFTERWAVE=0.17
 const AFTERWAVE_DELAY=0.18
 const LASER_EXTRA_NODES=1
@@ -112,10 +112,26 @@ const STORM_EXTRA_NODES=1
 const SAW_EXTRA_NODES=3
 const HOLO_RANGE=[64,88,112,144,184,240,INF]
 const SPEC_COUNT=18
-const METEOR_RADII=[36,40,45,50,56,62,70]
-const MISSILE_RADII=[40,46,52,60,68,76,84]
+const METEOR_RADII=[36,40,45,50,56,62,70,80,92]
+const MISSILE_RADII=[40,46,52,60,68,76,84,92,100]
 const MISSILE_PIERCE=[0,1,2,3]
 enum Spec { FEATURE, RANGE, RADIUS, PIERCE, DAMAGE, SPEED, LASER_PIERCE, MOVE, MOVE_SPEED, LIFETIME, STORM_BRANCH, SAW_SIZE, DRILL_WIDTH, BLADE_LENGTH, AFTERWAVE, TIDE_ECHO }
+# Single-node permanent routes. Qualitative nodes sit mid-route instead of
+# piling up at the end, and two extra range/size nodes are appended at the end.
+# HOLOGRAM (multi-part feature/range steps), SHOWER and MISSILE (impact bundles)
+# keep their legacy per-step grouping in spec_parts below.
+const ROUTE_LASER=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.LASER_PIERCE,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_BLADE=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.BLADE_LENGTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.BLADE_LENGTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.BLADE_LENGTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.BLADE_LENGTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.BLADE_LENGTH,Spec.SPEED]
+const ROUTE_DRILL=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.DRILL_WIDTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.DRILL_WIDTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.DRILL_WIDTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.DRILL_WIDTH,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.DRILL_WIDTH,Spec.SPEED]
+const ROUTE_GRENADE=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.AFTERWAVE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_ARC=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_SHOTGUN=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_TIDE=[Spec.FEATURE,Spec.TIDE_ECHO,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_CRESCENT=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_STORM=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.STORM_BRANCH,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.SPEED,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_SAW=[Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SAW_SIZE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SAW_SIZE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SAW_SIZE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTE_COLLAPSE=[Spec.FEATURE,Spec.DAMAGE,Spec.MOVE,Spec.SPEED,Spec.DAMAGE,Spec.MOVE_SPEED,Spec.SPEED,Spec.FEATURE,Spec.LIFETIME,Spec.SPEED,Spec.FEATURE,Spec.MOVE_SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.LIFETIME,Spec.SPEED,Spec.FEATURE,Spec.MOVE_SPEED,Spec.DAMAGE,Spec.FEATURE,Spec.LIFETIME,Spec.DAMAGE,Spec.SPEED,Spec.DAMAGE,Spec.SPEED,Spec.FEATURE,Spec.FEATURE]
+const ROUTES={0:ROUTE_LASER,1:ROUTE_BLADE,2:ROUTE_DRILL,3:ROUTE_GRENADE,4:ROUTE_ARC,5:ROUTE_SHOTGUN,6:ROUTE_TIDE,7:ROUTE_CRESCENT,8:ROUTE_STORM,9:ROUTE_SAW,10:ROUTE_COLLAPSE}
 const QUALITY=["普通","稀有","史诗","传说","终极","远古"]
 const COLOR=["c3ced2","a7f777","f08ce9","ffe464","ff675b","9ff3ff"]
 const CHESTS=["小型宝箱","大型宝箱","神级宝箱"]
@@ -196,6 +212,10 @@ const SKILL_DETAIL=["速度 +%s%%","每层伤害 +%s%%   ·   上限 +100%%","�
 const TASKS=["今日登录","击碎矿石","升级或装配武器","使用技能","开启宝箱","抽取技能","采完一颗星球"]
 const GOALS=[1,100,5,2,1,1,1]
 const BONUS_SECONDS=300
+const SPEED_BOOST_COST=50
+const SPEED_BOOST_TIME=300.0
+const SPEED_BOOST_MULT=2.0
+const PRESTIGE_DOUBLE_COST=200
 const DAILY_GEMS=[10,30,50,80]
 const DAILY_MINUTES=[0,10,30,60]
 const PACK_MINUTES=[15,45]
@@ -265,58 +285,26 @@ static func gravity_ticks(rank:int)->int:
 	return roundi(GRAVITY_DURATIONS[r]/GRAVITY_INTERVAL)
 
 static func route_length(id:int)->int:
-	if id==LASER: return SPEC_COUNT+LASER_EXTRA_NODES
-	if id==COLLAPSE: return SPEC_COUNT+COLLAPSE_EXTRA_NODES
-	if id==GRENADE: return SPEC_COUNT+GRENADE_EXTRA_NODES
-	if id==BLADE: return SPEC_COUNT+BLADE_EXTRA_NODES
-	if id==DRILL: return SPEC_COUNT+DRILL_EXTRA_NODES
-	if id==STORM: return SPEC_COUNT+STORM_EXTRA_NODES
-	if id==SAW: return SPEC_COUNT+SAW_EXTRA_NODES
-	if id==TIDE: return SPEC_COUNT+1
+	if ROUTES.has(id): return ROUTES[id].size()
+	if id==HOLOGRAM: return SPEC_COUNT
+	if id in [SHOWER,MISSILE]: return SPEC_COUNT+2
 	return SPEC_COUNT
 
-# Each original purchase expands into one or more sequential upgrades.
-# Extra steps after SPEC_COUNT are appended so old save mastery values stay valid.
+# Each entry is one purchase step. Multi-part steps (hologram/impact bundles)
+# expand into several sequential nodes at the same step price.
 static func spec_parts(id:int,step:int)->Array:
-	if id==TIDE:
-		# The echo unlock sits at step 1; the other 18 nodes keep their old order.
-		if step==0: return [Spec.FEATURE]
-		if step==1: return [Spec.TIDE_ECHO]
-		var old_step=step-1
-		if old_step%3==1: return [Spec.DAMAGE]
-		if old_step%3==2: return [Spec.SPEED]
-		return [Spec.FEATURE]
-	if id==COLLAPSE:
-		# Move unlock is the third node; the remaining old nodes shift by one.
-		if step==0: return [Spec.FEATURE]
-		if step==1: return [Spec.DAMAGE]
-		if step==2: return [Spec.MOVE]
-		if step>=19:
-			var extra=step-19
-			return [Spec.MOVE_SPEED] if extra%2==0 else [Spec.LIFETIME]
-		var old_step=step-1
-		if old_step%3==1: return [Spec.DAMAGE]
-		if old_step%3==2: return [Spec.SPEED]
-		return [Spec.FEATURE]
-	if step>=SPEC_COUNT:
-		match id:
-			LASER: return [Spec.LASER_PIERCE]
-			GRENADE: return [Spec.AFTERWAVE]
-			BLADE: return [Spec.BLADE_LENGTH]
-			DRILL: return [Spec.DRILL_WIDTH]
-			STORM: return [Spec.STORM_BRANCH]
-			SAW: return [Spec.SAW_SIZE]
-		return []
+	if ROUTES.has(id): return [ROUTES[id][step]]
+	if id==HOLOGRAM:
+		if step%3==1: return [Spec.DAMAGE]
+		if step%3==2: return [Spec.SPEED]
+		return [Spec.FEATURE,Spec.RANGE] if step<6 else [Spec.RANGE]
+	if step>=SPEC_COUNT: return [Spec.RADIUS]
 	if step%3==1: return [Spec.DAMAGE]
 	if step%3==2: return [Spec.SPEED]
-	match id:
-		HOLOGRAM: return [Spec.FEATURE,Spec.RANGE] if step<6 else [Spec.RANGE]
-		SHOWER: return [Spec.FEATURE,Spec.RADIUS]
-		MISSILE:
-			# Penetration only improved in rounds 2, 4 and 6.
-			if step%6==3: return [Spec.FEATURE,Spec.RADIUS,Spec.PIERCE]
-			return [Spec.FEATURE,Spec.RADIUS]
-	return [Spec.FEATURE]
+	if id==SHOWER: return [Spec.FEATURE,Spec.RADIUS]
+	# MISSILE: penetration only improves in rounds 2, 4 and 6.
+	if step%6==3: return [Spec.FEATURE,Spec.RADIUS,Spec.PIERCE]
+	return [Spec.FEATURE,Spec.RADIUS]
 
 static func blade_radius_max()->float:
 	return BLADE_RADIUS+9.0*(FEATURES[BLADE][-1]-FEATURES[BLADE][0])+BLADE_LENGTH_BONUS[-1]
@@ -437,10 +425,12 @@ static func upgrade_cost(slot:int,level:int)->int:
 	return floori(cost) if slot==0 else roundi(cost)
 
 # Special effects depend only on the number of purchased FEATURE nodes.
-const SAW_RADII=[18.0,24.0,24.0,30.0,30.0,30.0,36.0]
-const ECHO_RADII=[0.0,84.0,112.0,112.0,112.0,112.0,140.0]
-const ECHO_SCALE=[0.0,0.5,0.5,0.5,0.75,0.75,0.75]
-const RETURN_SCALE=[0.0,0.5,0.5,0.5,0.75,0.75,1.0]
+const SAW_RADII=[18.0,24.0,24.0,30.0,30.0,30.0,36.0,42.0,48.0]
+const ECHO_RADII=[0.0,84.0,112.0,112.0,112.0,112.0,140.0,154.0,168.0]
+const ECHO_SCALE=[0.0,0.5,0.5,0.5,0.75,0.75,0.75,0.75,0.75]
+const RETURN_SCALE=[0.0,0.5,0.5,0.5,0.75,0.75,1.0,1.0,1.0]
+const CRESCENT_REACH=[225.0,225.0,265.0,265.0,265.0,265.0,265.0,295.0,325.0]
+const CRESCENT_WIDTH=[32.0,32.0,32.0,38.0,38.0,38.0,38.0,42.0,46.0]
 
 static func echo_radius(rank:int)->float:
 	return ECHO_RADII[rank]
@@ -452,10 +442,10 @@ static func tide_edge(rank:int)->float:
 	return 0.75 if rank>=3 else 0.45
 
 static func crescent_reach(rank:int)->float:
-	return 265.0 if rank>=2 else 225.0
+	return CRESCENT_REACH[clampi(rank,0,CRESCENT_REACH.size()-1)]
 
 static func crescent_width(rank:int)->float:
-	return 38.0 if rank>=3 else 32.0
+	return CRESCENT_WIDTH[clampi(rank,0,CRESCENT_WIDTH.size()-1)]
 
 static func return_scale(rank:int)->float:
 	return RETURN_SCALE[rank]

@@ -383,5 +383,18 @@ func check_card_scroll():
 	assert(game.sim.coins==coins and game.sim.levels[0]==1)
 	game.sim.slots=3
 	game.sim.levels=levels
+	# Main loop runs the simulation at 2x while the shop boost is active.
+	game.set_process(false)
+	game.acc=0.0
+	var elapsed_before=game.sim.elapsed
+	game.sim.speed_boost=300.0
+	for k in 30: game._process(1.0/60)
+	assert(absf(game.sim.elapsed-elapsed_before-1.0)<0.08 and game.sim.speed_boost<300.0 and game.sim.speed_boost>299.0)
+	game.acc=0.0
+	game.sim.speed_boost=0.0
+	elapsed_before=game.sim.elapsed
+	for k in 30: game._process(1.0/60)
+	assert(absf(game.sim.elapsed-elapsed_before-0.5)<0.08)
+	game.sim.speed_boost=0.0
 	game.set_process(true)
 	print("Weapon strip drag, flick, bounds and click regions PASS")

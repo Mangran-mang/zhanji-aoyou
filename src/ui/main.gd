@@ -190,10 +190,12 @@ func _process(dt):
 	sim.daily.update_day(now)
 	sim.sync_collection_goal()
 	if page not in ["pause","confirm","offline"] and not sim.levels.is_empty():
-		sim.daily.step(minf(dt,0.2))
-		acc+=minf(dt,0.1)*feedback.time_scale()
+		var real_dt=minf(dt,0.2)
+		sim.daily.step(real_dt)
+		sim.advance_boost(real_dt)
+		acc+=minf(dt,0.1)*feedback.time_scale()*sim.game_speed()
 		var steps=0
-		while acc>=1.0/60.0 and steps<4:
+		while acc>=1.0/60.0 and steps<8:
 			steps+=1
 			var previous=sim.pilot
 			sim.tick(1.0/60.0)
@@ -204,7 +206,7 @@ func _process(dt):
 			star_scroll+=(sim.pilot-previous)*(0.045+0.56*sim.transfer_thrust())
 			trail.append(sim.pilot-Vector2.from_angle(sim.heading)*12)
 			if trail.size()>45: trail.pop_front()
-		if steps==4: acc=minf(acc,1.0/60.0)
+		if steps==8: acc=minf(acc,1.0/60.0)
 		var fit=minf(240.0,(field_bottom-FIELD_TOP)*0.5)-18.0
 		var far=clampf(fit/(sim.radius+sim.pilot.length()+24),0.05,0.42)
 		zoom=lerpf(zoom,far if overview else manual_zoom,1.0-exp(-14*dt))

@@ -210,6 +210,23 @@ func run():
 	s.coins=s.earned
 	game.act("nav/0")
 	await snap("shop")
+	# Shop 2x speed card: 50 diamonds for 5 minutes, stackable, refused when short.
+	var shop_wallet=s.gems
+	s.gems=160
+	game.act("shop_tab/1")
+	game.act("shop_tab/0")
+	assert(game.hit_at(Vector2(380,724))=="speed_up")
+	game.act("speed_up")
+	assert(is_equal_approx(s.speed_boost,300.0) and s.gems==110 and s.game_speed()==2.0 and game.message.contains("2 倍速"))
+	await snap("shop_boost")
+	game.act("speed_up")
+	assert(is_equal_approx(s.speed_boost,600.0) and s.gems==60)
+	s.gems=49
+	game.act("speed_up")
+	assert(s.gems==49 and is_equal_approx(s.speed_boost,600.0) and game.message.contains("钻石不足"))
+	s.gems=shop_wallet
+	s.speed_boost=0.0
+	game.message_time=0.0
 	game.act("odds/2")
 	await snap("odds")
 	assert(game.decimal(s.B.PROBS[2][5])=="0.1")
@@ -359,6 +376,23 @@ func run():
 	game.act("confirm")
 	game.act("restart/1")
 	assert(s.points==97 and s.stage==1 and game.page=="game" and s.levels.size()==1 and s.starter in s.levels)
+	# The free daily double is spent; the same popup now offers a 200-diamond double.
+	var wallet=s.gems
+	s.stage=4
+	s.generate()
+	game.reset_camera()
+	game.act("nav/4")
+	game.act("confirm")
+	assert(game.page=="confirm" and not s.daily.ready(40))
+	s.gems=199
+	await snap("confirm_paid_poor")
+	assert(game.hit_at(Vector2(344,688))=="")
+	s.gems=250
+	await snap("confirm_paid")
+	assert(game.hit_at(Vector2(344,688))=="restart/2")
+	game.act("restart/2")
+	assert(s.points==157 and s.gems==50 and s.stage==1 and game.page=="game" and not s.daily.ready(40))
+	s.gems=wallet
 	await transfer(false)
 	await weapon_previews()
 	await diamond_preview()
@@ -441,28 +475,30 @@ func new_spec_previews():
 	game.go("game")
 	s.slots=3
 	s.points=100000
-	s.mastery[10]=24
+	s.mastery[10]=26
 	game.act("spec/10")
 	await snap("spec_collapse_move")
 	assert(game.page=="spec" and game.armory.weapon==10 and game.armory.offset==24)
-	assert(game.hit_at(Vector2(365,174))=="train/24")
-	var final_node=game.armory.spec_change(10,24)
-	assert(final_node[0]=="黑洞存在时间" and final_node[1].contains("2") and final_node[1].contains("2.4") and final_node[2].contains("10") and final_node[2].contains("12"))
+	assert(game.hit_at(Vector2(365,370))=="train/26")
+	var final_node=game.armory.spec_change(10,26)
+	assert(final_node[0]=="黑洞半径" and final_node[1].contains("146") and final_node[1].contains("158"))
 	assert(game.armory.spec_change(10,2)[0]=="黑洞移动" and game.armory.spec_change(10,2)[1]=="解锁移动")
-	assert(game.armory.spec_change(10,19)[0]=="黑洞移动速度" and game.armory.spec_change(10,19)[1].contains("56") and game.armory.spec_change(10,19)[1].contains("84"))
-	game.act("train/24")
-	assert(s.mastery[10]==25 and s.gravity_ticks()==12 and s.points==100000-s.B.spec_cost(10,24))
+	assert(game.armory.spec_change(10,5)[0]=="黑洞移动速度" and game.armory.spec_change(10,5)[1].contains("56") and game.armory.spec_change(10,5)[1].contains("84"))
+	var life_node=game.armory.spec_change(10,8)
+	assert(life_node[0]=="黑洞存在时间" and life_node[1].contains("1.2") and life_node[1].contains("1.6") and life_node[2].contains("6") and life_node[2].contains("8"))
+	game.act("train/26")
+	assert(s.mastery[10]==27 and s.gravity_ticks()==12 and s.points==100000-s.B.spec_cost(10,26))
 	await snap("spec_collapse_max")
 	game.act("nav/2")
-	s.mastery[0]=18
+	s.mastery[0]=8
 	game.act("spec/0")
 	await snap("spec_laser_pierce")
-	assert(game.page=="spec" and game.armory.weapon==0 and game.armory.offset==18)
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var laser_node=game.armory.spec_change(0,18)
+	assert(game.page=="spec" and game.armory.weapon==0 and game.armory.offset==6)
+	assert(game.hit_at(Vector2(365,359))=="train/8")
+	var laser_node=game.armory.spec_change(0,8)
 	assert(laser_node[0]=="穿透矿石数" and laser_node[1]=="1 → 2 块")
-	game.act("train/18")
-	assert(s.mastery[0]==19 and s.laser_pierce()==1 and s.points==100000-s.B.spec_cost(10,24)-s.B.spec_cost(0,18))
+	game.act("train/8")
+	assert(s.mastery[0]==9 and s.laser_pierce()==1 and s.points==100000-s.B.spec_cost(10,26)-s.B.spec_cost(0,8))
 	game.act("nav/2")
 	s.mastery[10]=0
 	s.mastery[0]=0
@@ -470,50 +506,50 @@ func new_spec_previews():
 func extra_spec_previews():
 	game.go("game")
 	s.points=1000000
-	s.mastery[8]=18
+	s.mastery[8]=8
 	game.act("spec/8")
 	await snap("spec_storm_fork")
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var fork=game.armory.spec_change(8,18)
+	assert(game.armory.offset==6 and game.hit_at(Vector2(365,359))=="train/8")
+	var fork=game.armory.spec_change(8,8)
 	assert(fork[0]=="分叉数量" and fork[1].contains("2") and fork[1].contains("3"))
-	game.act("train/18")
-	assert(s.mastery[8]==19 and s.storm_branches()==3)
+	game.act("train/8")
+	assert(s.mastery[8]==9 and s.storm_branches()==3)
 	game.act("nav/2")
-	s.mastery[9]=18
+	s.mastery[9]=5
 	game.act("spec/9")
 	await snap("spec_saw_size")
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var saw_node=game.armory.spec_change(9,18)
-	assert(saw_node[0]=="锯片尺寸" and saw_node[1].contains("72") and saw_node[1].contains("84") and saw_node[1].contains("米") and not saw_node[1].contains("像素"))
-	game.act("train/18")
-	assert(s.mastery[9]==19 and s.saw_radius()==42.0)
+	assert(game.armory.offset==0 and game.hit_at(Vector2(365,653))=="train/5")
+	var saw_node=game.armory.spec_change(9,5)
+	assert(saw_node[0]=="锯片尺寸" and saw_node[1].contains("96") and saw_node[1].contains("108") and saw_node[1].contains("米") and not saw_node[1].contains("像素"))
+	game.act("train/5")
+	assert(s.mastery[9]==6 and is_equal_approx(s.saw_radius(),30.0))
 	game.act("nav/2")
-	s.mastery[2]=18
+	s.mastery[2]=5
 	game.act("spec/2")
 	await snap("spec_drill_width")
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var drill_node=game.armory.spec_change(2,18)
+	assert(game.armory.offset==0 and game.hit_at(Vector2(365,664))=="train/5")
+	var drill_node=game.armory.spec_change(2,5)
 	assert(drill_node[0]=="钻头宽度" and drill_node[1].contains("20") and drill_node[1].contains("32") and drill_node[1].contains("米"))
-	game.act("train/18")
-	assert(s.mastery[2]==19 and s.drill_width()==32.0)
+	game.act("train/5")
+	assert(s.mastery[2]==6 and s.drill_width()==32.0)
 	game.act("nav/2")
-	s.mastery[1]=18
+	s.mastery[1]=5
 	game.act("spec/1")
 	await snap("spec_blade_length")
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var blade_node=game.armory.spec_change(1,18)
+	assert(game.armory.offset==0 and game.hit_at(Vector2(365,664))=="train/5")
+	var blade_node=game.armory.spec_change(1,5)
 	assert(blade_node[0]=="刀身长度" and blade_node[1].contains("108") and blade_node[1].contains("118") and blade_node[1].contains("米"))
-	game.act("train/18")
-	assert(s.mastery[1]==19 and s.blade_radius()==118.0)
+	game.act("train/5")
+	assert(s.mastery[1]==6 and is_equal_approx(s.blade_radius(),82.0))
 	game.act("nav/2")
-	s.mastery[3]=18
+	s.mastery[3]=5
 	game.act("spec/3")
 	await snap("spec_grenade_afterwave")
-	assert(game.hit_at(Vector2(365,174))=="train/18")
-	var wave_node=game.armory.spec_change(3,18)
+	assert(game.armory.offset==0 and game.hit_at(Vector2(365,653))=="train/5")
+	var wave_node=game.armory.spec_change(3,5)
 	assert(wave_node[0]=="爆炸余波" and wave_node[1].contains("17%"))
-	game.act("train/18")
-	assert(s.mastery[3]==19 and s.grenade_afterwave())
+	game.act("train/5")
+	assert(s.mastery[3]==6 and s.grenade_afterwave())
 	await snap("spec_grenade_afterwave_bought")
 	game.act("nav/2")
 	game.act("info/9")

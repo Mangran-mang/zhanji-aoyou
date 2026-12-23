@@ -22,6 +22,7 @@ var rerolled=false
 var mastery=[]
 var bonus=[]
 var saved_gems=0
+var speed_boost=0.0
 # Legacy V1/V2 permanent purchases only. New drops are separate, removable items.
 var gear=[0,0,0]
 var skill=1  # Pre-v3 save field only.
@@ -413,6 +414,19 @@ func sync_collection_goal():
 
 func can_draw_skill()->bool:
 	return not collection_full() and (supplies[0]>0 or gems>=B.SKILL_PRICE)
+
+func game_speed()->float:
+	return B.SPEED_BOOST_MULT if speed_boost>0.0 else 1.0
+
+func buy_speed_boost()->bool:
+	if gems<B.SPEED_BOOST_COST: return false
+	spend_gems(B.SPEED_BOOST_COST)
+	speed_boost+=B.SPEED_BOOST_TIME
+	save_due=true
+	return true
+
+func advance_boost(seconds:float):
+	speed_boost=maxf(0.0,speed_boost-seconds)
 
 func draw_skill()->int:
 	if collection_full(): return -1

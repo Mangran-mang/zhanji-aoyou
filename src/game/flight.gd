@@ -217,6 +217,7 @@ func settle_offline(now:int):
 		offline_energy=minf(capacity()-energy,recharge()*seconds)
 		advance_buffs(seconds)
 		for i in 2: daily.timers[i]=maxf(0,daily.timers[i]-seconds)
+		advance_boost(seconds)
 		if seconds>=60 and not map.is_empty():
 			var total_dps=0.0
 			for i in levels:
@@ -238,10 +239,16 @@ func prestige_stars(depth:int)->int:
 func prestige_value()->int:
 	return prestige_stars(stage)
 
-func prestige(double_reward:bool=false)->bool:
+func prestige(double_reward:bool=false,paid:bool=false)->bool:
 	var gain=prestige_value()
-	if gain<=0 or (double_reward and not daily.ready(40)): return false
-	if double_reward: daily.taken[40]=true
+	if gain<=0: return false
+	if double_reward:
+		if paid:
+			if gems<B.PRESTIGE_DOUBLE_COST: return false
+			spend_gems(B.PRESTIGE_DOUBLE_COST)
+		else:
+			if not daily.ready(40): return false
+			daily.taken[40]=true
 	points+=gain*(2 if double_reward else 1)
 	explosion_count=0
 	stage=1
@@ -1082,7 +1089,8 @@ func pack()->Dictionary:
 		"unlocked_bonds":unlocked_bonds.duplicate(),"wing":wing,"explosion_count":explosion_count,"holo_lock":holo_lock,"holo_angle":holo_angle,"holo_scan":holo_scan,"holo_velocity":holo_velocity,
 		"radius_scale":radius_scale,"skills_folded":skills_folded,"weapons_folded":weapons_folded,"approach":approach,
 		"skill_upgrades":skill_upgrades,
-		"combat_log":combat_log,"ore_hp":hp,"grenades":grenades,"afterwaves":afterwaves,"blades":saved_blades}
+		"combat_log":combat_log,"ore_hp":hp,"grenades":grenades,"afterwaves":afterwaves,"blades":saved_blades,
+		"speed_boost":speed_boost}
 	for key in STATE_KEYS+V3_KEYS: state[key]=get(key)
 	return state
 
@@ -1155,7 +1163,7 @@ func restore(data:Dictionary)->bool:
 		if i==B.COLLAPSE and not gravity_split:
 			# Old collapse routes kept move unlock after the 18 base nodes.
 			# Old 3..18 purchases map one rank later and include the relocated move node.
-			if not step is int or step<0 or step>B.spec_limit(B.COLLAPSE): return false
+			if not step is int or step<0 or step>B.SPEC_COUNT+B.COLLAPSE_EXTRA_NODES: return false
 			purchases[i]=step+1 if (step>=3 and step<=18) else step
 			continue
 		var bundled=(i==B.HOLOGRAM and not holo_split) or (i in [B.SHOWER,B.MISSILE] and not impact_split)
@@ -1218,6 +1226,11 @@ func restore(data:Dictionary)->bool:
 			for value in saved_supplies:
 				if not value is int or value<0: return false
 			supplies=saved_supplies.duplicate()
+	if data.has("speed_boost"):
+		if not data.speed_boost is float or not is_finite(data.speed_boost) or data.speed_boost<0.0: return false
+		speed_boost=data.speed_boost
+	else:
+		speed_boost=0.0
 	stage=data.stage
 	mastery=purchases
 	while mastery.size()<WEAPONS.size(): mastery.append(0)
